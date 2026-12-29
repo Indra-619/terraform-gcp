@@ -78,6 +78,8 @@ jobs:
           format: 'sarif'
           output: 'trivy-results.sarif'
           severity: 'CRITICAL,HIGH'
+          limit-severities-for-sarif: true
+          exit-code: '1'
           skip-dirs: '.git,docs'
 
       - name: Upload Trivy results to GitHub Security tab

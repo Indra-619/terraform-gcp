@@ -27,7 +27,7 @@ terraform fmt -recursive
 # Terraform init
 echo -e "\n${GREEN}==> Running terraform init...${NC}"
 cd infrastructure
-terraform init -upgrade
+terraform init -backend=false
 
 # Terraform validate
 echo -e "\n${GREEN}==> Running terraform validate...${NC}"

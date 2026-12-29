@@ -33,6 +33,19 @@ run "load_balancer" {
   }
 
   assert {
+    condition = alltrue([for k in ["xss", "sqli", "rce"] : anytrue([
+      for r in google_compute_security_policy.default.rule :
+      r.action == "deny(403)" && anytrue([for m in r.match : anytrue([for e in m.expr : strcontains(e.expression, "'${k}-v33-stable'")])])
+    ])])
+    error_message = "Aturan WAF XSS, SQLi, dan RCE wajib memblokir."
+  }
+
+  assert {
+    condition     = endswith(google_compute_managed_ssl_certificate.default.name, substr(md5("web.example.com"), 0, 8))
+    error_message = "Nama sertifikat harus mengikuti domain."
+  }
+
+  assert {
     condition     = google_compute_ssl_policy.default.min_tls_version == "TLS_1_2"
     error_message = "TLS minimum 1.2."
   }
@@ -91,6 +104,14 @@ run "tanpa_ip_publik" {
   assert {
     condition     = length(google_compute_instance_template.default.network_interface[0].access_config) == 0
     error_message = "VM tidak boleh punya IP publik."
+  }
+
+  assert {
+    condition = (
+      google_compute_instance_group_manager.default.update_policy[0].type == "PROACTIVE" &&
+      google_compute_instance_group_manager.default.update_policy[0].max_unavailable_fixed == 0
+    )
+    error_message = "Template baru harus diterapkan bertahap tanpa downtime."
   }
 }
 

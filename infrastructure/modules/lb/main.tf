@@ -11,10 +11,15 @@ resource "google_compute_global_address" "default" {
 
 # ─── SSL Managed Certificate ──────────────────────────────────────────────────
 resource "google_compute_managed_ssl_certificate" "default" {
-  name = "${local.name_prefix}-lb-ssl"
+  # Nama mengikuti domain agar sertifikat baru dibuat dulu sebelum yang lama dihapus
+  name = "${local.name_prefix}-lb-ssl-${substr(md5(var.domain_name), 0, 8)}"
 
   managed {
     domains = [var.domain_name]
+  }
+
+  lifecycle {
+    create_before_destroy = true
   }
 }
 

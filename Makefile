@@ -41,7 +41,6 @@ destroy: init
 
 clean:
 	find . -name ".terraform" -type d -exec rm -rf {} + 2>/dev/null || true
-	find . -name ".terraform.lock.hcl" -delete 2>/dev/null || true
 	rm -f infrastructure/terraform.tfstate infrastructure/terraform.tfstate.*
 
 setup: fmt validate

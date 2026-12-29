@@ -49,7 +49,7 @@ terraform-gcp/
 ## 🚀 Quick Start
 
 ### Prerequisites
-- [x] **Terraform** (v1.7+)
+- [x] **Terraform** (v1.9+)
 - [x] **Google Cloud SDK** (`gcloud`)
 - [x] **GCP Project** dengan billing aktif
 
@@ -60,6 +60,7 @@ Siapkan juga domain milik Anda untuk sertifikat SSL.
 ### 2️⃣ Inisialisasi & Authenticate
 ```bash
 gcloud auth application-default login
+gcloud services enable compute.googleapis.com iap.googleapis.com --project=your-project-id
 cd infrastructure
 terraform init -backend-config="bucket=nama-bucket-state-anda"
 ```

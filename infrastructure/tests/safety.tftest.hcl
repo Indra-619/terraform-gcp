@@ -125,3 +125,63 @@ run "domain_tidak_valid" {
 
   expect_failures = [var.domain_name]
 }
+
+run "nama_maksimal_diterima" {
+  command = plan
+
+  variables {
+    project_id   = "example-project"
+    domain_name  = "web.example.com"
+    environment  = "production"
+    service_name = "customer-api-gateway1"
+  }
+}
+
+run "nama_terlalu_panjang" {
+  command = plan
+
+  variables {
+    project_id   = "example-project"
+    domain_name  = "web.example.com"
+    environment  = "production"
+    service_name = "customer-api-gateway12"
+  }
+
+  expect_failures = [var.service_name]
+}
+
+run "company_name_tidak_valid" {
+  command = plan
+
+  variables {
+    project_id   = "example-project"
+    domain_name  = "web.example.com"
+    company_name = "Indra_Co"
+  }
+
+  expect_failures = [var.company_name]
+}
+
+run "service_name_tidak_valid" {
+  command = plan
+
+  variables {
+    project_id   = "example-project"
+    domain_name  = "web.example.com"
+    service_name = "Web_Server"
+  }
+
+  expect_failures = [var.service_name]
+}
+
+run "zone_di_luar_region" {
+  command = plan
+
+  variables {
+    project_id  = "example-project"
+    domain_name = "web.example.com"
+    region      = "us-central1"
+  }
+
+  expect_failures = [var.zone]
+}

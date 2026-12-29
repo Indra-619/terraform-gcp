@@ -2,6 +2,11 @@ variable "company_name" {
   description = "The name of the company"
   type        = string
   default     = "indra"
+
+  validation {
+    condition     = can(regex("^[a-z]([a-z0-9-]*[a-z0-9])?$", var.company_name))
+    error_message = "company_name: huruf kecil, angka, dan tanda hubung; diawali huruf."
+  }
 }
 
 variable "environment" {
@@ -19,6 +24,17 @@ variable "service_name" {
   description = "The name of the service"
   type        = string
   default     = "web-server"
+
+  validation {
+    condition     = can(regex("^[a-z]([a-z0-9-]*[a-z0-9])?$", var.service_name))
+    error_message = "service_name: huruf kecil, angka, dan tanda hubung; diawali huruf."
+  }
+
+  # Nama resource terpanjang menambah 25 karakter, batas GCP 63
+  validation {
+    condition     = length("${var.company_name}-${var.environment}-${var.service_name}") <= 38
+    error_message = "Gabungan company_name-environment-service_name maksimal 38 karakter."
+  }
 }
 
 variable "project_id" {
@@ -46,6 +62,11 @@ variable "zone" {
   description = "The GCP Zone"
   type        = string
   default     = "asia-southeast2-a"
+
+  validation {
+    condition     = startswith(var.zone, "${var.region}-")
+    error_message = "zone harus berada di dalam region."
+  }
 }
 
 variable "machine_type" {

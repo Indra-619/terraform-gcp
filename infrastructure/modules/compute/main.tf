@@ -3,7 +3,8 @@ locals {
 }
 
 resource "google_compute_instance_template" "default" {
-  name_prefix  = "${local.name_prefix}-template-"
+  # Batas name_prefix template 37 karakter
+  name_prefix  = "${substr(local.name_prefix, 0, 36)}-"
   machine_type = var.machine_type
   region       = var.region
 

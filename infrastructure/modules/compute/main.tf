@@ -3,7 +3,8 @@ locals {
 }
 
 resource "google_compute_instance_template" "default" {
-  name_prefix  = "${local.name_prefix}-template-"
+  # Batas name_prefix template 37 karakter
+  name_prefix  = "${substr(local.name_prefix, 0, 36)}-"
   machine_type = var.machine_type
   region       = var.region
 
@@ -30,6 +31,16 @@ resource "google_compute_instance_template" "default" {
 
   metadata_startup_script = file("${path.module}/startup.sh")
 
+  metadata = {
+    enable-oslogin = "TRUE"
+  }
+
+  shielded_instance_config {
+    enable_secure_boot          = true
+    enable_vtpm                 = true
+    enable_integrity_monitoring = true
+  }
+
   labels = var.labels
 
   lifecycle {
@@ -48,6 +59,14 @@ resource "google_compute_instance_group_manager" "default" {
   }
 
   target_size = var.instance_count
+
+  # Tanpa ini perubahan template tidak diterapkan ke VM yang sudah ada
+  update_policy {
+    type                  = "PROACTIVE"
+    minimal_action        = "REPLACE"
+    max_surge_fixed       = 1
+    max_unavailable_fixed = 0
+  }
 
   named_port {
     name = "http"

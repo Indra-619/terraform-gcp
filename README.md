@@ -49,28 +49,30 @@ terraform-gcp/
 ## 🚀 Quick Start
 
 ### Prerequisites
-- [x] **Terraform** (v1.7+)
+- [x] **Terraform** (v1.9+)
 - [x] **Google Cloud SDK** (`gcloud`)
 - [x] **GCP Project** dengan billing aktif
 
 ### 1️⃣ Konfigurasi Backend
-Edit `infrastructure/backend.tf` dan masukkan nama bucket GCS Anda:
-```hcl
-bucket = "nama-bucket-state-anda"
-```
+Buat bucket GCS untuk state. Namanya diberikan saat `terraform init`, tidak ditulis di kode.
+Siapkan juga domain milik Anda untuk sertifikat SSL.
 
 ### 2️⃣ Inisialisasi & Authenticate
 ```bash
 gcloud auth application-default login
+gcloud services enable compute.googleapis.com iap.googleapis.com --project=your-project-id
 cd infrastructure
-terraform init
+terraform init -backend-config="bucket=nama-bucket-state-anda"
 ```
 
 ### 3️⃣ Plan & Apply
 ```bash
-terraform plan -var="project_id=your-project-id"
-terraform apply -var="project_id=your-project-id"
+terraform plan -var="project_id=your-project-id" -var="domain_name=web.example.com"
+terraform apply -var="project_id=your-project-id" -var="domain_name=web.example.com"
 ```
+
+Setelah apply, arahkan A record domain ke `load_balancer_ip`. Sertifikat aktif setelah DNS terbaca.
+Cloud NAT dan load balancer menimbulkan biaya.
 
 ---
 

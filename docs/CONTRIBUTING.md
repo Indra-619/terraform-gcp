@@ -11,8 +11,8 @@ Semua nama resource **WAJIB** mengikuti format:
 `{company}-{environment}-{service}-{resource_type}`
 
 Contoh:
-- `indra-prod-web-server-vpc`
-- `indra-dev-api-gateway-gce-template`
+- `indra-production-web-server-vpc`
+- `indra-dev-api-gateway-mig`
 
 ### 2. Mandatory Labels
 Setiap resource yang mendukung labels **WAJIB** menyertakan:
@@ -39,9 +39,11 @@ Setiap resource yang mendukung labels **WAJIB** menyertakan:
     ```bash
     git checkout -b feat/add-cloud-sql-module
     ```
-4.  **Validate** perubahan Anda:
+4.  **Validate** dan **test** perubahan Anda:
     ```bash
-    terraform validate
+    terraform fmt -recursive
+    make validate
+    cd infrastructure && terraform test
     ```
 5.  **Push** dan buat **Pull Request** dengan deskripsi yang jelas tentang apa yang diubah dan alasannya.
 

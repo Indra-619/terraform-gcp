@@ -18,7 +18,7 @@ variable "instance_group" {
   type        = string
 }
 
-variable "project_id" {
-  description = "The GCP Project ID (required for SSL certificate domain validation)"
+variable "domain_name" {
+  description = "Domain untuk sertifikat SSL; A record harus mengarah ke IP load balancer"
   type        = string
 }

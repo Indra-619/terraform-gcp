@@ -64,3 +64,13 @@ variable "instance_count" {
     error_message = "Jumlah instance harus antara 1 sampai 10."
   }
 }
+
+variable "domain_name" {
+  description = "Domain milik Anda untuk sertifikat SSL (contoh: web.example.com)"
+  type        = string
+
+  validation {
+    condition     = can(regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$", var.domain_name))
+    error_message = "Isi nama domain yang valid, tanpa https://."
+  }
+}

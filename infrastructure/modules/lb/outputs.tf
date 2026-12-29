@@ -5,5 +5,5 @@ output "load_balancer_ip" {
 
 output "load_balancer_https_url" {
   description = "HTTPS URL for DNS domain verification (GCP-managed SSL cert)"
-  value       = "https://${google_compute_managed_ssl_certificate.default.managed[0].domains[0]}/"
+  value       = "https://${var.domain_name}/"
 }

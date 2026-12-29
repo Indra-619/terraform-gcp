@@ -1,6 +1,6 @@
 terraform {
+  # Bucket diisi saat init: terraform init -backend-config="bucket=NAMA_BUCKET"
   backend "gcs" {
-    bucket = "REPLACE_WITH_YOUR_TF_STATE_BUCKET"
     prefix = "terraform/state"
   }
 }

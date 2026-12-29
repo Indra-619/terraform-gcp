@@ -21,10 +21,10 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: 1.10.0
 
@@ -33,11 +33,15 @@ jobs:
         run: terraform fmt -recursive -check
 
       - name: Terraform init
-        run: terraform init -upgrade -backend=false
+        run: terraform init -backend=false
         working-directory: infrastructure
 
       - name: Terraform validate
         run: terraform validate
+        working-directory: infrastructure
+
+      - name: Terraform test
+        run: terraform test
         working-directory: infrastructure
 
       - name: Download TFLint
@@ -50,7 +54,7 @@ jobs:
         run: /tmp/tflint --init --config .tflint.hcl
 
       - name: Run TFLint
-        run: /tmp/tflint --config .tflint.hcl
+        run: /tmp/tflint --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl"
 
   # -----------------------------------------
   # Job 2: Security scan (no deploy, read-only)
@@ -63,10 +67,10 @@ jobs:
       security-events: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Trivy IaC Scan
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'config'
           scanners: 'misconfig'
@@ -74,10 +78,10 @@ jobs:
           format: 'sarif'
           output: 'trivy-results.sarif'
           severity: 'CRITICAL,HIGH'
-          skip-dirs: '.git,modules,docs'
+          skip-dirs: '.git,docs'
 
       - name: Upload Trivy results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         if: always()
         with:
           sarif_file: 'trivy-results.sarif'
@@ -89,48 +93,42 @@ jobs:
     name: Terraform Plan
     runs-on: ubuntu-latest
     needs: [quality, security]
-    if: github.event_name == 'pull_request'
+    # Dilewati bila GCP belum dikonfigurasi atau PR berasal dari fork
+    if: >-
+      github.event_name == 'pull_request' &&
+      vars.GCP_PROJECT_ID != '' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       id-token: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Authenticate to GCP
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT_EMAIL }}
 
       - name: Setup Google Cloud SDK
-        uses: google-github-actions/setup-gcloud@v2
+        uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: 1.10.0
 
       - name: Terraform init
-        run: terraform init -upgrade
+        run: terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
         working-directory: infrastructure
 
       - name: Terraform plan
         run: |
-          terraform plan \
+          terraform plan -lock=false \
             -var="project_id=${{ vars.GCP_PROJECT_ID }}" \
-            -var="environment=pr-${{ github.event.number }}" \
-            -out=tfplan
+            -var="domain_name=${{ vars.DOMAIN_NAME }}"
         working-directory: infrastructure
-        env:
-          GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-creds.json
-
-      - name: Upload plan artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: tfplan
-          path: infrastructure/tfplan
-          retention-days: 3
 
   # -----------------------------------------
   # Job 4: Secrets scan
@@ -142,15 +140,12 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
       - name: Detect-secrets scan
-        uses: trufflesecurity/trufflehog@main
+        uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47 # v3.101.0
         with:
           path: ./
-          base: ${{ github.event.repository.default_branch }}
-          head: HEAD
           flags: --only-verified
-        continue-on-error: true

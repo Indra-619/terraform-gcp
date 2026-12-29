@@ -31,6 +31,21 @@ resource "google_compute_firewall" "allow_internal" {
   source_ranges = ["10.0.0.0/24"]
 }
 
+# VM tidak punya IP publik; NAT dibutuhkan untuk akses keluar (apt-get)
+resource "google_compute_router" "router" {
+  name    = "${local.name_prefix}-router"
+  region  = var.region
+  network = google_compute_network.vpc_network.id
+}
+
+resource "google_compute_router_nat" "nat" {
+  name                               = "${local.name_prefix}-nat"
+  router                             = google_compute_router.router.name
+  region                             = var.region
+  nat_ip_allocate_option             = "AUTO_ONLY"
+  source_subnetwork_ip_ranges_to_nat = "ALL_SUBNETWORKS_ALL_IP_RANGES"
+}
+
 # Principal Architect Standard: Access SSH via IAP only
 resource "google_compute_firewall" "allow_ssh_iap" {
   name    = "${local.name_prefix}-fw-allow-ssh-iap"
@@ -55,6 +70,7 @@ resource "google_compute_firewall" "allow_http" {
     ports    = ["80"]
   }
 
-  source_ranges = ["0.0.0.0/0"]
+  # Hanya load balancer dan health check Google
+  source_ranges = ["130.211.0.0/22", "35.191.0.0/16"]
   target_tags   = ["web-server"]
 }

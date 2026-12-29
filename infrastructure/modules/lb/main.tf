@@ -14,7 +14,7 @@ resource "google_compute_managed_ssl_certificate" "default" {
   name = "${local.name_prefix}-lb-ssl"
 
   managed {
-    domains = ["${local.name_prefix}.endpoints.${var.project_id}.cloud.goog"]
+    domains = [var.domain_name]
   }
 }
 
@@ -40,6 +40,7 @@ resource "google_compute_target_https_proxy" "https" {
   name             = "${local.name_prefix}-lb-https-proxy"
   url_map          = google_compute_url_map.https.id
   ssl_certificates = [google_compute_managed_ssl_certificate.default.id]
+  ssl_policy       = google_compute_ssl_policy.default.id
 }
 
 resource "google_compute_target_http_proxy" "http" {
@@ -47,15 +48,23 @@ resource "google_compute_target_http_proxy" "http" {
   url_map = google_compute_url_map.http_redirect.id
 }
 
+resource "google_compute_ssl_policy" "default" {
+  name            = "${local.name_prefix}-ssl-policy"
+  profile         = "MODERN"
+  min_tls_version = "TLS_1_2"
+}
+
 # ─── Forwarding Rules (port 80 → redirect, port 443 → HTTPS) ────────────────
 resource "google_compute_global_forwarding_rule" "https" {
   name       = "${local.name_prefix}-lb-https-fwd"
+  ip_address = google_compute_global_address.default.address
   target     = google_compute_target_https_proxy.https.id
   port_range = "443"
 }
 
 resource "google_compute_global_forwarding_rule" "http" {
   name       = "${local.name_prefix}-lb-http-fwd"
+  ip_address = google_compute_global_address.default.address
   target     = google_compute_target_http_proxy.http.id
   port_range = "80"
 }
@@ -72,7 +81,7 @@ resource "google_compute_security_policy" "default" {
     description = "Block XSS attacks"
     match {
       expr {
-        expression = "evaluatePreconfiguredExpr('xss-stable')"
+        expression = "evaluatePreconfiguredWaf('xss-v33-stable', {'sensitivity': 1})"
       }
     }
   }
@@ -83,7 +92,7 @@ resource "google_compute_security_policy" "default" {
     description = "Block SQL injection"
     match {
       expr {
-        expression = "evaluatePreconfiguredExpr('sqli-stable')"
+        expression = "evaluatePreconfiguredWaf('sqli-v33-stable', {'sensitivity': 1})"
       }
     }
   }
@@ -94,7 +103,7 @@ resource "google_compute_security_policy" "default" {
     description = "Block RCE attacks"
     match {
       expr {
-        expression = "evaluatePreconfiguredExpr('rce-stable')"
+        expression = "evaluatePreconfiguredWaf('rce-v33-stable', {'sensitivity': 1})"
       }
     }
   }
@@ -105,8 +114,9 @@ resource "google_compute_security_policy" "default" {
     priority    = 2000
     description = "Rate limit: 100 req/min per IP"
     match {
-      expr {
-        expression = "request.path.matches('/.*')"
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
       }
     }
     rate_limit_options {
@@ -116,8 +126,20 @@ resource "google_compute_security_policy" "default" {
         count        = 100
         interval_sec = 60
       }
-      ban_duration_sec = 120
-      enforce_on_key   = "IP"
+      enforce_on_key = "IP"
+    }
+  }
+
+  # Wajib ada bila rule ditulis eksplisit
+  rule {
+    action      = "allow"
+    priority    = 2147483647
+    description = "Default allow"
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
     }
   }
 
@@ -144,6 +166,11 @@ resource "google_compute_backend_service" "default" {
 
   security_policy = google_compute_security_policy.default.id
   health_checks   = [google_compute_health_check.default.id]
+
+  log_config {
+    enable      = true
+    sample_rate = 1.0
+  }
 }
 
 # ─── Health Check ─────────────────────────────────────────────────────────────

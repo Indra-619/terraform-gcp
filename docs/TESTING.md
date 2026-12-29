@@ -36,7 +36,7 @@ Setelah menjalankan `terraform apply`, verifikasi resource di GCP Console menggu
 ### ⚖️ Load Balancing
 1.  Buka **Network services > Load balancing**.
 2.  Cek frontend IP pada Load Balancer `{company}-{env}-{service}-lb-url-map`.
-3.  Akses `http://<load_balancer_ip>` di browser.
+3.  Arahkan A record domain ke `<load_balancer_ip>`, tunggu sertifikat `ACTIVE`, lalu akses `https://<domain>`.
     > Output: *"Hello from Terraform Managed Instance Group!"*
 
 ## 🔌 3. Tes Konektivitas SSH (via IAP)
